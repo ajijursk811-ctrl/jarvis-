@@ -301,6 +301,24 @@ fun SettingsScreen(assistant: AssistantViewModel) {
             }
         }
 
+        Section("Screen wake-up") {
+            val screenPrefs = remember { AppSettings(context) }
+            var onLocked by remember { mutableStateOf(screenPrefs.wakeWhenLocked) }
+            SwitchRow(
+                "Wake the screen with my voice",
+                "When the phone is locked and you say the wake word, the screen turns on and ${Branding.ASSISTANT_NAME} starts listening. She can chat, tell time and weather, set alarms and timers, and use the torch and music. She does not read your messages, tasks or memory, and she can never unlock your phone or handle your PIN, pattern, face or fingerprint. Needs the wake word switched on.",
+                onLocked,
+            ) { on ->
+                onLocked = on
+                screenPrefs.wakeWhenLocked = on
+            }
+            Text(
+                "Say \"screen on karo\" to turn the screen on, and \"phone lock kar do\" (or \"screen off\") to lock it. Locking needs phone control switched on in Accessibility.",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+
         Section("Sweet wishes") {
             val wish = remember { AppSettings(context) }
             var wishOn by remember { mutableStateOf(wish.wishes) }
