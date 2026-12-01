@@ -38,6 +38,7 @@ object Capabilities {
         Capability("research", "Research the web", Risk.Low),
         Capability("build_site", "Build a website", Risk.Medium),
         Capability("lock_phone", "Lock the phone", Risk.Low),
+        Capability("screen_on", "Turn the screen on", Risk.Low),
         Capability("look_camera", "Look through the camera", Risk.Low),
         Capability("task_add", "Add a task", Risk.Low),
         Capability("task_list", "Read the to-do list", Risk.Low),
