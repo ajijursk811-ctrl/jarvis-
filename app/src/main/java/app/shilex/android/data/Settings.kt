@@ -35,6 +35,11 @@ class Settings(context: Context) {
         get() = prefs.getInt("shake_sensitivity", 1)
         set(value) = prefs.edit().putInt("shake_sensitivity", value).apply()
 
+    /** Saying the wake word turns the screen on and starts a limited talk even while the phone is locked. */
+    var wakeWhenLocked: Boolean
+        get() = prefs.getBoolean("wake_when_locked", true)
+        set(value) = prefs.edit().putBoolean("wake_when_locked", value).apply()
+
     /** The assistant's name, shown in the app and used in her instructions. */
     var assistantName: String
         get() = prefs.getString("assistant_name", Branding.DEFAULT_NAME) ?: Branding.DEFAULT_NAME
