@@ -24,6 +24,7 @@ import app.shilex.android.control.ControlService
 import app.shilex.android.live.FunctionCall
 import app.shilex.android.live.FunctionResult
 import app.shilex.android.tools.AgentTools
+import app.shilex.android.tools.PhoneLock
 import app.shilex.android.tools.AppTools
 import app.shilex.android.tools.BookingTools
 import app.shilex.android.tools.CalendarTools
@@ -99,6 +100,14 @@ class ToolRunner(
                 val clean = trust.mayLearn
                 val response = if (tool == null) {
                     Results.failed("unknown_tool", "There is no tool called ${call.name}.")
+                } else if (call.name !in PhoneLock.SAFE_WHEN_LOCKED && PhoneLock.locked(context)) {
+                    Diag.i("tool: ${call.name} refused, the phone is locked")
+                    Results.failed(
+                        "phone_locked",
+                        "The phone is locked. Tell the user to unlock it themselves, and never ask for, type or handle their PIN, " +
+                            "pattern, password, face or fingerprint: you can't unlock the phone. Chatting, the time, weather, alarms " +
+                            "and timers, the torch and the screen still work.",
+                    )
                 } else if (sensitive && !duplicates.allow(call.name, args)) {
                     Diag.w("tool: ${call.name} refused as a duplicate")
                     Results.failed("duplicate", "This exact action was just done. Tell the user; repeat only if they ask again in new words.")

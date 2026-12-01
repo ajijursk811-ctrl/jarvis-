@@ -25,6 +25,7 @@ import app.shilex.android.Diag
 import app.shilex.android.MainActivity
 import app.shilex.android.R
 import app.shilex.android.data.Settings
+import app.shilex.android.tools.ScreenWake
 import app.shilex.android.local.LocalTurn
 import app.shilex.android.wake.WakeListener
 import app.shilex.android.wake.WakeWordModel
@@ -94,12 +95,16 @@ class VoiceService : Service() {
     }
 
     private fun onWake() {
-        if (getSystemService(KeyguardManager::class.java).isKeyguardLocked) {
+        val locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        if (locked && !Settings(this).wakeWhenLocked) {
             Diag.i("wake: phone locked, ignored")
             return
         }
+        // Voice screen wake-up: on a locked phone the word turns the screen on and starts a limited talk
+        // (nothing personal, no apps). It never unlocks the phone.
+        if (locked) ScreenWake.on(this)
         runCatching { ToneGenerator(AudioManager.STREAM_SYSTEM, 70).startTone(ToneGenerator.TONE_PROP_BEEP, 150) }
-        if (Settings(this).localCommands && LocalTurn.get(this).start()) return
+        if (!locked && Settings(this).localCommands && LocalTurn.get(this).start()) return
         VoiceSession.get(this).start()
     }
 

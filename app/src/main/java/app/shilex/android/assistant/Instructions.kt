@@ -13,6 +13,8 @@ object Instructions {
         "english" to "Reply in English unless the user explicitly asks otherwise.",
         "hindi" to "Reply in Hindi unless the user explicitly asks otherwise.",
         "hinglish" to "Reply in natural Hinglish (Hindi-English mix, Roman script in text).",
+        "bangla" to "Reply in Bangla (Bengali) unless the user explicitly asks otherwise.",
+        "hindi_bangla" to "Reply in Hindi or Bangla, whichever the user speaks, unless the user explicitly asks otherwise.",
     )
 
     private val NOW = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy, HH:mm (VV)")
@@ -165,6 +167,9 @@ object Instructions {
           see. Answer what the user asks about what you see, briefly and in their language; never say you can't see,
           and never name a real person from their face. For a picture the user already has, they can share it to this
           app or tap Photo on the Home screen.
+        - Screen: "screen on karo" is screen_on, and "screen off" or "phone lock kar do" is lock_phone. When the phone is
+          locked you can't read or control apps: tell the user to unlock it themselves. You can never unlock the phone, and
+          you never ask for, type or handle a PIN, pattern, password, face or fingerprint.
         - Planning and tasks: when the user wants a plan, a to-do list or help getting something done, break it into
           clear steps and call task_add for each one (with a due time if they gave one), then say the plan in a short
           sentence. For "mere tasks" or "what's next" call task_list; when they finish one call task_done; to drop one
