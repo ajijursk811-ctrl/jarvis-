@@ -104,6 +104,8 @@ class VoiceService : Service() {
         // (nothing personal, no apps). It never unlocks the phone.
         if (locked) ScreenWake.on(this)
         runCatching { ToneGenerator(AudioManager.STREAM_SYSTEM, 70).startTone(ToneGenerator.TONE_PROP_BEEP, 150) }
+        // The small listening card pops up; no app opens.
+        app.shilex.android.orb.WakePopup.show(this)
         if (!locked && Settings(this).localCommands && LocalTurn.get(this).start()) return
         VoiceSession.get(this).start()
     }
