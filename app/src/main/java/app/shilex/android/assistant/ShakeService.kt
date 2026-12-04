@@ -24,7 +24,6 @@ import app.shilex.android.Branding
 import app.shilex.android.Diag
 import app.shilex.android.R
 import app.shilex.android.data.Settings
-import app.shilex.android.ui.CallActivity
 import kotlin.math.sqrt
 
 /**
@@ -120,9 +119,9 @@ class ShakeService : Service(), SensorEventListener {
         if (!power.isInteractive || keyguard.isKeyguardLocked) return
         if (VoiceSession.get(application).active) return
         getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE))
-        runCatching {
-            startActivity(Intent(this, CallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }.onFailure { Diag.w("shake: couldn't open the call screen (${it.javaClass.simpleName})") }
+        // Only the small listening card pops up; no app opens.
+        app.shilex.android.orb.WakePopup.show(this)
+        VoiceSession.get(application).start()
     }
 
     companion object {
