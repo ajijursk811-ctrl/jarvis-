@@ -1,10 +1,16 @@
 package app.shilex.android.orb
 
 import android.content.Context
+import android.graphics.ImageDecoder
 import android.graphics.PixelFormat
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import android.graphics.drawable.AnimatedImageDrawable
 import android.view.Gravity
 import android.view.WindowManager
+import android.widget.ImageView
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -18,16 +24,19 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.shilex.android.Diag
 import app.shilex.android.R
@@ -37,9 +46,10 @@ import kotlinx.coroutines.delay
 
 /**
  * The small listening card that pops up from the bottom when the wake word or a shake wakes
- * Masuka. No app opens. The orb stays pinned in place: at rest it breathes very slowly and
- * softly; while she listens or speaks it beats like a heartbeat with her voice, and its colour
- * moves red, pink and violet. It closes with the X, or a few seconds after she stops.
+ * Masuka. No app opens. The animation (masuka_orb_anim.webp, in assets) stays pinned in place:
+ * at rest it breathes very softly and its colour stays green; while she listens or speaks it
+ * beats like a heartbeat with her voice and its colour moves red, pink and violet.
+ * It closes with the X, or a few seconds after she stops.
  */
 object WakePopup {
     private var host: OverlayHost? = null
@@ -71,12 +81,11 @@ object WakePopup {
     }
 }
 
-/** The colours the main orb moves through while she talks (red, pink, violet). */
+/** The colours the animation moves through while she talks (red, pink, violet). */
 private val TALK_COLOURS = listOf(
     Color(0xFFFF2B2B), Color(0xFFFF4FA3), Color(0xFFB04DFF), Color(0xFFFF2B2B),
 )
 private val REST_GREEN = Color(0xFF39FF4F)
-private val RIM_BLUE = Color(0xFF3D9BFF)
 
 @Composable
 private fun PopupCard(context: Context, onClose: () -> Unit) {
@@ -93,15 +102,15 @@ private fun PopupCard(context: Context, onClose: () -> Unit) {
         }
     }
 
-    // At rest: a very slow, very soft breath. Nothing moves when she is not talking.
+    // At rest: a very slow, very soft breath. Nothing much moves when she is not talking.
     val rest = rememberInfiniteTransition(label = "rest")
     val breath by rest.animateFloat(
         initialValue = 1f,
         targetValue = 1.02f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 3600, easing = LinearEasing), repeatMode = androidx.compose.animation.core.RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(tween(durationMillis = 3600, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
         label = "breath",
     )
-    // While talking: a heartbeat that follows the loudness of her voice, with a quick beat up and a slow fall.
+    // While talking: a heartbeat that follows the loudness of her voice.
     val beat by animateFloatAsState(
         targetValue = if (talking) 1f + 0.22f * level.coerceIn(0f, 1f) else 1f,
         animationSpec = tween(durationMillis = 120),
@@ -115,13 +124,13 @@ private fun PopupCard(context: Context, onClose: () -> Unit) {
         animationSpec = infiniteRepeatable(tween(durationMillis = 2400, easing = LinearEasing)),
         label = "phase",
     )
-    val mainColour = if (talking) {
+    val tint = if (talking) {
         val i = phase.toInt().coerceIn(0, TALK_COLOURS.size - 2)
-        val t = phase - i
-        lerp(TALK_COLOURS[i], TALK_COLOURS[i + 1], t)
+        lerp(TALK_COLOURS[i], TALK_COLOURS[i + 1], phase - i)
     } else {
         REST_GREEN
     }
+    val scale = if (talking) beat else breath
 
     Box(Modifier.fillMaxWidth().aspectRatio(1.05f)) {
         // The card: transparent background, neon border and text, as designed.
@@ -131,32 +140,15 @@ private fun PopupCard(context: Context, onClose: () -> Unit) {
             contentScale = ContentScale.FillBounds,
             modifier = Modifier.fillMaxSize(),
         )
-        // The orb, pinned to the same spot. Its scale is the only thing that changes.
-        val scale = if (talking) beat else breath
-        Box(
-            Modifier
-                .fillMaxWidth(0.62f)
-                .aspectRatio(1f)
+        // The animation, pinned to the same spot. Only its size and colour change.
+        AnimatedOrb(
+            tint = tint,
+            modifier = Modifier
+                .fillMaxWidth(0.80f)
+                .aspectRatio(540f / 304f)
                 .align(Alignment.Center)
                 .scale(scale),
-        ) {
-            // The blue side of the ring, always blue.
-            Image(
-                painter = painterResource(R.drawable.masuka_orb_rim),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                colorFilter = ColorFilter.tint(RIM_BLUE, BlendMode.SrcIn),
-                modifier = Modifier.fillMaxSize(),
-            )
-            // The main glow, which takes the colour.
-            Image(
-                painter = painterResource(R.drawable.masuka_orb_main),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                colorFilter = ColorFilter.tint(mainColour, BlendMode.SrcIn),
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
+        )
         // The close area at the top right (the X in the design).
         Box(
             Modifier
@@ -166,6 +158,34 @@ private fun PopupCard(context: Context, onClose: () -> Unit) {
                 .clickable { onClose() },
         )
     }
+}
+
+/** Plays masuka_orb_anim.webp (from assets) in a loop, tinted with [tint]. */
+@Composable
+private fun AnimatedOrb(tint: Color, modifier: Modifier) {
+    val context = LocalContext.current
+    val drawable = remember {
+        runCatching {
+            ImageDecoder.decodeDrawable(ImageDecoder.createSource(context.assets, "masuka_orb_anim.webp")) as? AnimatedImageDrawable
+        }.onFailure { Diag.w("popup: animation missing (${it.javaClass.simpleName})") }.getOrNull()
+    }
+    DisposableEffect(drawable) {
+        drawable?.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
+        drawable?.start()
+        onDispose { drawable?.stop() }
+    }
+    AndroidView(
+        factory = { ctx ->
+            ImageView(ctx).apply {
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setImageDrawable(drawable)
+            }
+        },
+        update = { view ->
+            view.setColorFilter(PorterDuffColorFilter(tint.toArgb(), PorterDuff.Mode.SRC_IN))
+        },
+        modifier = modifier,
+    )
 }
 
 private fun lerp(a: Color, b: Color, t: Float): Color = Color(
