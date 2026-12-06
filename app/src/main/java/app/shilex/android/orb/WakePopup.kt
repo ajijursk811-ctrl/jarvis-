@@ -16,12 +16,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -33,8 +33,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.shilex.android.Diag
@@ -137,20 +137,12 @@ private fun PopupCard(context: Context, onClose: () -> Unit) {
     }
     val scale = if (talking) beat else breath
 
-    // The card image is 1230 x 1279 px.
-    Box(Modifier.fillMaxWidth().aspectRatio(1230f / 1279f)) {
-        // The card: transparent background, neon border and text, as designed.
-        Image(
-            painter = painterResource(R.drawable.masuka_popup_card),
-            contentDescription = null,
-            contentScale = ContentScale.FillBounds,
-            modifier = Modifier.fillMaxSize(),
-        )
-        // The animation, pinned to the same spot. Only its size and colour change.
+    // Only the animation shows now: no card picture, transparent background.
+    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         AnimatedOrb(
             tint = tint,
             modifier = Modifier
-                .fillMaxWidth(0.80f)
+                .fillMaxWidth()
                 .aspectRatio(540f / 338f)
                 .align(Alignment.Center)
                 .scale(scale),
