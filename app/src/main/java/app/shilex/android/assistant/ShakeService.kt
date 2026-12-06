@@ -121,7 +121,9 @@ class ShakeService : Service(), SensorEventListener {
         getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE))
         // Only the small listening card pops up; no app opens.
         app.shilex.android.orb.WakePopup.show(this)
-        VoiceSession.get(application).start()
+        // Start through the mic foreground service: Android only lets the mic record in the background
+        // when a service with the microphone type is running, otherwise her questions get no sound.
+        VoiceService.start(this)
     }
 
     companion object {
