@@ -20,7 +20,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -66,7 +65,13 @@ object WakePopup {
             PixelFormat.TRANSLUCENT,
         ).apply { gravity = Gravity.BOTTOM }
         val overlay = OverlayHost(app)
-        overlay.open { PopupCard(app) { close(app) } }
+        // One tap on the card stops her and closes it.
+        overlay.open {
+            PopupCard(app) {
+                VoiceSession.get(app).stop("popup tapped")
+                close(app)
+            }
+        }
         runCatching { windows.addView(overlay.view, params) }
             .onSuccess { host = overlay; Diag.i("popup: shown") }
             .onFailure { Diag.w("popup: couldn't show (${it.javaClass.simpleName})") }
@@ -132,7 +137,8 @@ private fun PopupCard(context: Context, onClose: () -> Unit) {
     }
     val scale = if (talking) beat else breath
 
-    Box(Modifier.fillMaxWidth().aspectRatio(1.05f)) {
+    // The card image is 1230 x 1279 px.
+    Box(Modifier.fillMaxWidth().aspectRatio(1230f / 1279f)) {
         // The card: transparent background, neon border and text, as designed.
         Image(
             painter = painterResource(R.drawable.masuka_popup_card),
@@ -145,16 +151,14 @@ private fun PopupCard(context: Context, onClose: () -> Unit) {
             tint = tint,
             modifier = Modifier
                 .fillMaxWidth(0.80f)
-                .aspectRatio(540f / 304f)
+                .aspectRatio(540f / 338f)
                 .align(Alignment.Center)
                 .scale(scale),
         )
-        // The close area at the top right (the X in the design).
+        // A single tap anywhere on the card closes it (and stops her).
         Box(
             Modifier
-                .fillMaxWidth(0.16f)
-                .fillMaxHeight(0.14f)
-                .align(Alignment.TopEnd)
+                .fillMaxSize()
                 .clickable { onClose() },
         )
     }
