@@ -22,6 +22,7 @@ import app.shilex.android.data.checkGeminiKey
 import app.shilex.android.live.LiveClient
 import app.shilex.android.live.LiveEvent
 import app.shilex.android.learn.Habits
+import app.shilex.android.orb.WakePopup
 import app.shilex.android.live.LiveProtocol
 import app.shilex.android.task.TaskTracker
 import kotlinx.coroutines.CoroutineScope
@@ -308,7 +309,7 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
                 if (StopWords.isStop(event.text)) {
                     Diag.i("user: stop word heard")
                     stop("you said stop")
-                    app.shilex.android.orb.WakePopup.close(app)
+                    WakePopup.close(app)
                     return
                 }
                 tools.userSpoke(event.text)
