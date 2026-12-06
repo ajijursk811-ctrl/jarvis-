@@ -304,6 +304,13 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
                     TaskTracker.heard()
                 }
                 heardUser = true
+                // "Masuka sab band ho jaye": stop everything at once, before she answers.
+                if (StopWords.isStop(event.text)) {
+                    Diag.i("user: stop word heard")
+                    stop("you said stop")
+                    app.shilex.android.orb.WakePopup.close(app)
+                    return
+                }
                 tools.userSpoke(event.text)
                 _state.update { it.copy(lines = transcript.add(fromUser = true, event.text)) }
             }
