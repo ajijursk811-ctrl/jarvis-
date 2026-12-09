@@ -64,6 +64,10 @@ import app.shilex.android.local.MediaKey
 import app.shilex.android.task.Task
 import app.shilex.android.wake.WakeWordModel
 
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.shape.CircleShape
 /** What the assistant is doing, in words and a colour, from the session and the local turn. */
 private data class Status(val title: String, val hint: String, val badge: String, val orb: Phase, val live: Boolean)
 
@@ -183,16 +187,28 @@ fun HomeScreen(
 
         Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
             val live = now.live
-            FilledIconButton(
-                onClick = { if (live) onStop() else startListening() },
-                modifier = Modifier.size(72.dp),
-                colors = if (live) {
-                    IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface)
-                } else {
-                    IconButtonDefaults.filledIconButtonColors()
-                },
+            // Big round mic: purple-to-pink glow when idle, a calm surface while she is live.
+            Box(
+                Modifier
+                    .size(76.dp)
+                    .shadow(elevation = if (live) 2.dp else 14.dp, shape = CircleShape, ambientColor = Color(0xFFB04DFF), spotColor = Color(0xFFFF4FA3))
+                    .clip(CircleShape)
+                    .background(
+                        if (live) {
+                            Brush.verticalGradient(listOf(Color(0xFF2A2045), Color(0xFF1A1330)))
+                        } else {
+                            Brush.linearGradient(listOf(Color(0xFFB04DFF), Color(0xFFFF4FA3)))
+                        },
+                    )
+                    .clickable { if (live) onStop() else startListening() },
+                contentAlignment = Alignment.Center,
             ) {
-                Icon(if (live) Icons.Filled.Close else MicIcon, contentDescription = if (live) "Stop" else "Talk", modifier = Modifier.size(30.dp))
+                Icon(
+                    if (live) Icons.Filled.Close else MicIcon,
+                    contentDescription = if (live) "Stop" else "Talk",
+                    tint = Color.White,
+                    modifier = Modifier.size(30.dp),
+                )
             }
         }
     }
@@ -221,8 +237,7 @@ private fun QuickActions(onQuick: (LocalCommand) -> String, favourites: List<Loc
                 Box(
                     Modifier
                         .weight(1f)
-                        .background(Surface, MaterialTheme.shapes.small)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)
+                        .liquidGlass(MaterialTheme.shapes.small)
                         .clickable { answer = onQuick(command()) }
                         .padding(vertical = 14.dp),
                     contentAlignment = Alignment.Center,
@@ -305,8 +320,7 @@ private fun AgentChip(on: Boolean, label: String? = null, onClick: () -> Unit) {
     Box(
         Modifier
             .padding(end = 8.dp)
-            .background(if (on) Accent else Surface, RoundedCornerShape(50))
-            .border(1.dp, if (on) Accent else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(50))
+            .liquidGlass(RoundedCornerShape(50))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
