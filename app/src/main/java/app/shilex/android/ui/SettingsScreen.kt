@@ -319,6 +319,110 @@ fun SettingsScreen(assistant: AssistantViewModel) {
             )
         }
 
+        Section("Dimaag aur API keys") {
+            val brainVault = remember { app.shilex.android.data.KeyVault(context) }
+            val brainPrefs = remember { AppSettings(context) }
+            var brain by remember { mutableStateOf(brainPrefs.brainProvider) }
+            var openRouterKey by remember { mutableStateOf("") }
+            var openRouterSaved by remember { mutableStateOf(brainVault.read("openrouter_api_key") != null) }
+            Text("Dimaag (kaun sochega)", style = MaterialTheme.typography.titleMedium)
+            listOf("gemini" to "Gemini (default)", "openrouter" to "OpenRouter").forEach { (key, label) ->
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    androidx.compose.material3.RadioButton(
+                        selected = brain == key,
+                        onClick = {
+                            brain = key
+                            brainPrefs.brainProvider = key
+                        },
+                    )
+                    Text(label)
+                }
+            }
+            Text(
+                "Gemini ki key wahi rahegi (Gemini section mein). OpenRouter ke liye neeche key daalo.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            androidx.compose.material3.OutlinedTextField(
+                value = openRouterKey,
+                onValueChange = { openRouterKey = it },
+                label = { Text(if (openRouterSaved) "OpenRouter key (saved): naya paste karo" else "OpenRouter API key") },
+                singleLine = true,
+                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            )
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                TextButton(onClick = {
+                    if (openRouterKey.isNotBlank()) {
+                        brainVault.write("openrouter_api_key", openRouterKey.trim())
+                        openRouterSaved = true
+                        openRouterKey = ""
+                    }
+                }) { Text("Save") }
+                TextButton(onClick = {
+                    brainVault.remove("openrouter_api_key")
+                    openRouterSaved = false
+                }) { Text("Remove") }
+            }
+        }
+
+        Section("Awaaz (kaun bolegi)") {
+            val voiceVault = remember { app.shilex.android.data.KeyVault(context) }
+            val voicePrefs = remember { AppSettings(context) }
+            var voiceProvider by remember { mutableStateOf(voicePrefs.voiceProvider) }
+            var elevenKey by remember { mutableStateOf("") }
+            var elevenSaved by remember { mutableStateOf(voiceVault.read("elevenlabs_api_key") != null) }
+            var elevenVoice by remember { mutableStateOf(voicePrefs.elevenVoiceId) }
+            Text("Awaaz", style = MaterialTheme.typography.titleMedium)
+            listOf("gemini" to "Gemini Live ki awaaz (default)", "elevenlabs" to "ElevenLabs ki awaaz").forEach { (key, label) ->
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    androidx.compose.material3.RadioButton(
+                        selected = voiceProvider == key,
+                        onClick = {
+                            voiceProvider = key
+                            voicePrefs.voiceProvider = key
+                        },
+                    )
+                    Text(label)
+                }
+            }
+            androidx.compose.material3.OutlinedTextField(
+                value = elevenKey,
+                onValueChange = { elevenKey = it },
+                label = { Text(if (elevenSaved) "ElevenLabs key (saved): naya paste karo" else "ElevenLabs API key") },
+                singleLine = true,
+                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            )
+            androidx.compose.material3.OutlinedTextField(
+                value = elevenVoice,
+                onValueChange = {
+                    elevenVoice = it
+                    voicePrefs.elevenVoiceId = it.trim()
+                },
+                label = { Text("ElevenLabs voice ID") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            )
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                TextButton(onClick = {
+                    if (elevenKey.isNotBlank()) {
+                        voiceVault.write("elevenlabs_api_key", elevenKey.trim())
+                        elevenSaved = true
+                        elevenKey = ""
+                    }
+                }) { Text("Save") }
+                TextButton(onClick = {
+                    voiceVault.remove("elevenlabs_api_key")
+                    elevenSaved = false
+                }) { Text("Remove") }
+            }
+            Text(
+                "Gemini Live ki awaaz ka chunav upar 'Voice and mode' mein hai. Dono awaaz aur dimaag apni marzi se on karo: " +
+                    "kuch bhi automatic nahi badlega.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+
         Section("Sweet wishes") {
             val wish = remember { AppSettings(context) }
             var wishOn by remember { mutableStateOf(wish.wishes) }
