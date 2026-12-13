@@ -40,6 +40,26 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("wake_when_locked", true)
         set(value) = prefs.edit().putBoolean("wake_when_locked", value).apply()
 
+    /** Speak her replies with ElevenLabs when it is set up (on by default once a key and voice ID exist). */
+    var naturalVoice: Boolean
+        get() = prefs.getBoolean("natural_voice", true)
+        set(value) = prefs.edit().putBoolean("natural_voice", value).apply()
+
+    /** Whose brain answers: "gemini" (default) or "openrouter". The user picks it in Settings. */
+    var brainProvider: String
+        get() = prefs.getString("brain_provider", "gemini") ?: "gemini"
+        set(value) = prefs.edit().putString("brain_provider", value).apply()
+
+    /** Whose voice speaks: "gemini" (default, Gemini Live voice) or "elevenlabs". The user picks it in Settings. */
+    var voiceProvider: String
+        get() = prefs.getString("voice_provider", "gemini") ?: "gemini"
+        set(value) = prefs.edit().putString("voice_provider", value).apply()
+
+    /** ElevenLabs voice ID for a natural voice (the key itself is stored encrypted in KeyVault). */
+    var elevenVoiceId: String
+        get() = prefs.getString("eleven_voice_id", "") ?: ""
+        set(value) = prefs.edit().putString("eleven_voice_id", value).apply()
+
     /** The assistant's name, shown in the app and used in her instructions. */
     var assistantName: String
         get() = prefs.getString("assistant_name", Branding.DEFAULT_NAME) ?: Branding.DEFAULT_NAME
