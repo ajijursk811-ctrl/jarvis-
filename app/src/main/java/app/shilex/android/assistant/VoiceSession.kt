@@ -13,6 +13,7 @@ import app.shilex.android.audio.Speaker
 import app.shilex.android.audio.VOICE_LEVEL
 import app.shilex.android.audio.headphonesConnected
 import app.shilex.android.audio.pcmLevel
+import app.shilex.android.audio.ElevenLabsTts
 import app.shilex.android.data.KeyCheckResult
 import app.shilex.android.data.KeyVault
 import app.shilex.android.data.Settings
@@ -61,6 +62,9 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
     private val http = OkHttpClient.Builder().pingInterval(20, TimeUnit.SECONDS).build()
     private val client = LiveClient(http)
     private val speaker = Speaker()
+    private val replyText = StringBuilder()
+    /** True when her voice should come from ElevenLabs (key and voice ID set, natural voice on). */
+    private val elevenOn: Boolean get() = Settings(app).voiceProvider == "elevenlabs" && ElevenLabsTts.ready(app)
     private val mic = MicRecorder(::onMicChunk)
     private val wave = WaveStop(app) { interrupt("a wave") }
     private val talkOver = TalkOver(speaker)
@@ -134,6 +138,13 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
 
     /** Call only after the mic is allowed. [firstText], heard or typed, goes to Gemini as the user's turn. */
     fun start(firstText: String? = null) {
+        // The user chose OpenRouter as the brain in Settings: talk through it instead of Gemini Live.
+        if (Settings(app).brainProvider == "openrouter" && FallbackAssistant.ready(app)) {
+            Diag.i("brain: OpenRouter (chosen in Settings)")
+            wanted = true
+            FallbackAssistant.start(app)
+            return
+        }
         // Typed during a session (floating orb): send now, or once connected.
         if (wanted && firstText != null) return tools.userSpoke(firstText).also {
             if (_state.value.phase == Phase.Connecting) pendingText = firstText else client.send(LiveProtocol.userTextMessage(firstText))
@@ -180,6 +191,7 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
 
     /** Ends the session; [reason] goes to the diagnostic log. */
     fun stop(reason: String) {
+        FallbackAssistant.stop()
         if (wanted) Diag.i("session: stop ($reason)")
         wanted = false
         wave.watch(false)
@@ -293,7 +305,8 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
                     val wait = if (voiceAt > 0) "${SystemClock.elapsedRealtime() - voiceAt} ms after you stopped talking" else "with no voice heard"
                     Diag.i("reply: first audio $wait")
                 }
-                speaker.play(event.pcm, event.sampleRate)
+                // With ElevenLabs set up, her voice comes from ElevenLabs at the end of the reply.
+                if (!elevenOn) speaker.play(event.pcm, event.sampleRate)
                 _level.value = loudness(pcmLevel(event.pcm))
                 _state.update { it.copy(phase = Phase.Speaking) }
                 wave.watch(settings.waveToStop)
@@ -317,10 +330,13 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
             }
             is LiveEvent.AssistantText -> if (!droppingReply) {
                 lastActivity = SystemClock.elapsedRealtime()
+                if (elevenOn) replyText.append(event.text)
                 _state.update { it.copy(lines = transcript.add(fromUser = false, event.text)) }
             }
             LiveEvent.Interrupted -> {
                 // The server cut the old reply itself; audio after this is a new one.
+                replyText.clear()
+                ElevenLabsTts.stop()
                 Diag.i("reply: interrupted by the user's voice")
                 wave.watch(false)
                 droppingReply = false
@@ -329,6 +345,13 @@ class VoiceSession private constructor(private val app: Application) : LiveClien
                 transcript.endTurn()
             }
             LiveEvent.TurnComplete -> {
+                if (elevenOn && replyText.isNotBlank()) {
+                    val said = replyText.toString()
+                    replyText.clear()
+                    scope.launch { ElevenLabsTts.speak(app, said) }
+                } else {
+                    replyText.clear()
+                }
                 speaker.endReply()
                 logTurnEnd()
                 droppingReply = false
