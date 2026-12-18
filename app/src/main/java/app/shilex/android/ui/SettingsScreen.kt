@@ -350,18 +350,29 @@ fun SettingsScreen(assistant: AssistantViewModel) {
                 visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
+            var openRouterConfirm by remember { mutableStateOf(false) }
+            Text(
+                if (openRouterSaved) "OpenRouter key save hai (aakhri 4: ${brainVault.read("openrouter_api_key")?.takeLast(4) ?: "-"})" else "OpenRouter key save nahi hai",
+                style = MaterialTheme.typography.bodySmall,
+            )
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 TextButton(onClick = {
                     if (openRouterKey.isNotBlank()) {
                         brainVault.write("openrouter_api_key", openRouterKey.trim())
                         openRouterSaved = true
                         openRouterKey = ""
+                        openRouterConfirm = false
                     }
                 }) { Text("Save") }
                 TextButton(onClick = {
-                    brainVault.remove("openrouter_api_key")
-                    openRouterSaved = false
-                }) { Text("Remove") }
+                    if (openRouterConfirm) {
+                        brainVault.remove("openrouter_api_key")
+                        openRouterSaved = false
+                        openRouterConfirm = false
+                    } else {
+                        openRouterConfirm = true
+                    }
+                }) { Text(if (openRouterConfirm) "Pakka hatana hai? Dobara dabao" else "Hatao") }
             }
         }
 
@@ -403,18 +414,29 @@ fun SettingsScreen(assistant: AssistantViewModel) {
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             )
+            var elevenConfirm by remember { mutableStateOf(false) }
+            Text(
+                if (elevenSaved) "ElevenLabs key save hai (aakhri 4: ${voiceVault.read("elevenlabs_api_key")?.takeLast(4) ?: "-"})" else "ElevenLabs key save nahi hai",
+                style = MaterialTheme.typography.bodySmall,
+            )
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 TextButton(onClick = {
                     if (elevenKey.isNotBlank()) {
                         voiceVault.write("elevenlabs_api_key", elevenKey.trim())
                         elevenSaved = true
                         elevenKey = ""
+                        elevenConfirm = false
                     }
                 }) { Text("Save") }
                 TextButton(onClick = {
-                    voiceVault.remove("elevenlabs_api_key")
-                    elevenSaved = false
-                }) { Text("Remove") }
+                    if (elevenConfirm) {
+                        voiceVault.remove("elevenlabs_api_key")
+                        elevenSaved = false
+                        elevenConfirm = false
+                    } else {
+                        elevenConfirm = true
+                    }
+                }) { Text(if (elevenConfirm) "Pakka hatana hai? Dobara dabao" else "Hatao") }
             }
             Text(
                 "Gemini Live ki awaaz ka chunav upar 'Voice and mode' mein hai. Dono awaaz aur dimaag apni marzi se on karo: " +
