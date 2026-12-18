@@ -68,7 +68,8 @@ object FallbackAssistant {
 
     private suspend fun loop(app: Context) {
         while (running) {
-            val heard = listenOnce(app) ?: run {
+            val heard = listenOnce(app)
+            if (heard == null) {
                 delay(600)
                 continue
             }
